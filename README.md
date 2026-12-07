@@ -7,11 +7,21 @@ Minimal dark server hop UI for Roblox.
 - Dark minimal panel (no bright colors)
 - Draggable window
 - Toggle open/close with **RightShift**
-- Hop button + **R** keybind
-- Rejoins the **same server** (current JobId)
+- Mode switch: **same** server or **random** server
+- One-click hop button
 - Clean close button
 
 ## How to use
+
+### Loadstring (recommended)
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/muksicode/galaxybss/main/main.lua"))()
+```
+
+Paste into your executor and run.
+
+### Manual
 
 1. Open your preferred Roblox executor
 2. Load / paste `main.lua`
@@ -23,16 +33,17 @@ Minimal dark server hop UI for Roblox.
 | Key / Action     | What it does                  |
 |------------------|-------------------------------|
 | **RightShift**   | Toggle panel open / close     |
-| **R**            | Hop (same server)             |
-| **hop** button   | Same as R                     |
+| **same**         | Hop mode → rejoin current server |
+| **random**       | Hop mode → random public server  |
+| **hop** button   | Execute hop with selected mode |
 | **×**            | Close panel                   |
 | Drag title bar   | Move the panel                |
 
 ### Notes
 
-- Requires an executor with `HttpGet` support (only used if fallback paths are hit)
-- Same-server hop uses `TeleportToPlaceInstance` with the current `JobId`
-- If the instance teleport fails it falls back to a normal place teleport
+- Random mode needs an executor with `HttpGet`
+- Same mode uses `TeleportToPlaceInstance` with current `JobId`
+- Random mode prefers lower-population servers
 
 ## File
 

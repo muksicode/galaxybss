@@ -2,11 +2,12 @@
     ServerHop - Minimal Dark UI
     main.lua
     RightShift = toggle panel
-    R = hop (same server / rejoin current JobId)
+    Mode: same server / random server
 ]]
 
 local Players = game:GetService("Players")
 local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
@@ -66,11 +67,11 @@ ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = CoreGui
 
--- Main frame
+-- Main frame (taller for mode row)
 local Main = Instance.new("Frame")
 Main.Name = "Main"
-Main.Size = UDim2.new(0, 220, 0, 120)
-Main.Position = UDim2.new(0.5, -110, 0.5, -60)
+Main.Size = UDim2.new(0, 220, 0, 148)
+Main.Position = UDim2.new(0.5, -110, 0.5, -74)
 Main.BackgroundColor3 = THEME.bg
 Main.BorderSizePixel = 0
 Main.Visible = true
@@ -152,18 +153,81 @@ Content.BackgroundTransparency = 1
 Content.Parent = Main
 
 local Status = Instance.new("TextLabel")
-Status.Size = UDim2.new(1, 0, 0, 18)
+Status.Size = UDim2.new(1, 0, 0, 16)
 Status.BackgroundTransparency = 1
-Status.Text = "ready  ·  same server"
+Status.Text = "ready"
 Status.Font = Enum.Font.Gotham
 Status.TextSize = 11
 Status.TextColor3 = THEME.textDim
 Status.TextXAlignment = Enum.TextXAlignment.Left
 Status.Parent = Content
 
+-- Mode toggle row
+local ModeRow = Instance.new("Frame")
+ModeRow.Size = UDim2.new(1, 0, 0, 28)
+ModeRow.Position = UDim2.new(0, 0, 0, 22)
+ModeRow.BackgroundTransparency = 1
+ModeRow.Parent = Content
+
+local mode = "same" -- "same" | "random"
+
+local SameBtn = Instance.new("TextButton")
+SameBtn.Size = UDim2.new(0.5, -4, 1, 0)
+SameBtn.Position = UDim2.new(0, 0, 0, 0)
+SameBtn.BackgroundColor3 = THEME.hover
+SameBtn.BorderSizePixel = 0
+SameBtn.Text = "same"
+SameBtn.Font = Enum.Font.GothamMedium
+SameBtn.TextSize = 12
+SameBtn.TextColor3 = THEME.text
+SameBtn.AutoButtonColor = false
+SameBtn.Parent = ModeRow
+makeCorner(SameBtn, 5)
+makeStroke(SameBtn, THEME.border, 1)
+
+local RandomBtn = Instance.new("TextButton")
+RandomBtn.Size = UDim2.new(0.5, -4, 1, 0)
+RandomBtn.Position = UDim2.new(0.5, 4, 0, 0)
+RandomBtn.BackgroundColor3 = THEME.panel
+RandomBtn.BorderSizePixel = 0
+RandomBtn.Text = "random"
+RandomBtn.Font = Enum.Font.GothamMedium
+RandomBtn.TextSize = 12
+RandomBtn.TextColor3 = THEME.textDim
+RandomBtn.AutoButtonColor = false
+RandomBtn.Parent = ModeRow
+makeCorner(RandomBtn, 5)
+makeStroke(RandomBtn, THEME.border, 1)
+
+local function updateModeUI()
+    if mode == "same" then
+        SameBtn.BackgroundColor3 = THEME.hover
+        SameBtn.TextColor3 = THEME.text
+        RandomBtn.BackgroundColor3 = THEME.panel
+        RandomBtn.TextColor3 = THEME.textDim
+    else
+        RandomBtn.BackgroundColor3 = THEME.hover
+        RandomBtn.TextColor3 = THEME.text
+        SameBtn.BackgroundColor3 = THEME.panel
+        SameBtn.TextColor3 = THEME.textDim
+    end
+end
+
+SameBtn.MouseButton1Click:Connect(function()
+    mode = "same"
+    updateModeUI()
+    setStatus("mode: same server")
+end)
+
+RandomBtn.MouseButton1Click:Connect(function()
+    mode = "random"
+    updateModeUI()
+    setStatus("mode: random server")
+end)
+
 local HopBtn = Instance.new("TextButton")
 HopBtn.Size = UDim2.new(1, 0, 0, 34)
-HopBtn.Position = UDim2.new(0, 0, 0, 28)
+HopBtn.Position = UDim2.new(0, 0, 0, 58)
 HopBtn.BackgroundColor3 = THEME.panel
 HopBtn.BorderSizePixel = 0
 HopBtn.Text = "hop"
@@ -187,7 +251,7 @@ local panelOpen = true
 
 local function setStatus(text, color)
     Status.Text = text
-    if color then Status.TextColor3 = color end
+    if color then Status.TextColor3 = color else Status.TextColor3 = THEME.textDim end
 end
 
 local function togglePanel()
@@ -211,43 +275,105 @@ CloseBtn.MouseButton1Click:Connect(function()
     end
 end)
 
+local function getServers()
+    local servers = {}
+    local cursor = ""
+    local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100"):format(PlaceId)
+
+    while true do
+        local fullUrl = url
+        if cursor ~= "" then
+            fullUrl = url .. "&cursor=" .. cursor
+        end
+
+        local success, result = pcall(function()
+            return game:HttpGet(fullUrl)
+        end)
+
+        if not success then
+            return nil, "request failed"
+        end
+
+        local data
+        success, data = pcall(function()
+            return HttpService:JSONDecode(result)
+        end)
+
+        if not success or not data or not data.data then
+            return nil, "parse failed"
+        end
+
+        for _, server in ipairs(data.data) do
+            if server.playing < server.maxPlayers and server.id ~= game.JobId then
+                table.insert(servers, server)
+            end
+        end
+
+        if data.nextPageCursor then
+            cursor = data.nextPageCursor
+        else
+            break
+        end
+
+        if #servers > 50 then break end
+    end
+
+    return servers
+end
+
 local function serverHop()
     if hopping then return end
     hopping = true
-    setStatus("rejoining...", THEME.accent)
     HopBtn.Text = "..."
-    
+
     task.spawn(function()
-        -- Same server: teleport to current JobId
-        local ok = pcall(function()
-            TeleportService:TeleportToPlaceInstance(PlaceId, JobId, LocalPlayer)
-        end)
-        
-        if not ok then
-            -- Fallback: plain place teleport (may land same instance)
-            local ok2 = pcall(function()
-                TeleportService:Teleport(PlaceId, LocalPlayer)
+        if mode == "same" then
+            setStatus("rejoining...", THEME.accent)
+            local ok = pcall(function()
+                TeleportService:TeleportToPlaceInstance(PlaceId, JobId, LocalPlayer)
             end)
-            if not ok2 then
+            if not ok then
+                local ok2 = pcall(function()
+                    TeleportService:Teleport(PlaceId, LocalPlayer)
+                end)
+                if not ok2 then
+                    setStatus("failed", THEME.danger)
+                    HopBtn.Text = "hop"
+                    hopping = false
+                end
+            end
+        else
+            setStatus("searching...", THEME.accent)
+            local servers, err = getServers()
+            if not servers or #servers == 0 then
+                setStatus(err or "no servers", THEME.danger)
+                HopBtn.Text = "hop"
+                hopping = false
+                return
+            end
+            table.sort(servers, function(a, b)
+                return a.playing < b.playing
+            end)
+            local target = servers[math.random(1, math.min(8, #servers))]
+            setStatus("hopping → " .. target.playing .. "p", THEME.accent)
+            local ok = pcall(function()
+                TeleportService:TeleportToPlaceInstance(PlaceId, target.id, LocalPlayer)
+            end)
+            if not ok then
                 setStatus("failed", THEME.danger)
                 HopBtn.Text = "hop"
                 hopping = false
             end
         end
-        -- On success player leaves, no reset needed
     end)
 end
 
 HopBtn.MouseButton1Click:Connect(serverHop)
 
--- Keybinds
+-- Keybinds (RightShift only)
 UserInputService.InputBegan:Connect(function(input, gpe)
     if gpe then return end
     if input.KeyCode == Enum.KeyCode.RightShift then
         togglePanel()
-    elseif input.KeyCode == Enum.KeyCode.R then
-        if panelOpen then
-            serverHop()
-        end
     end
 end)
