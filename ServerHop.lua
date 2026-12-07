@@ -1,6 +1,8 @@
 --[[
     ServerHop - Minimal Dark UI
     Place as LocalScript under StarterPlayerScripts or execute via executor
+    RightShift = toggle panel
+    R = hop
 ]]
 
 local Players = game:GetService("Players")
@@ -71,6 +73,7 @@ Main.Size = UDim2.new(0, 220, 0, 120)
 Main.Position = UDim2.new(0.5, -110, 0.5, -60)
 Main.BackgroundColor3 = THEME.bg
 Main.BorderSizePixel = 0
+Main.Visible = true
 Main.Parent = ScreenGui
 makeCorner(Main, 8)
 makeStroke(Main, THEME.border, 1)
@@ -104,7 +107,6 @@ TitleBar.BorderSizePixel = 0
 TitleBar.Parent = Main
 makeCorner(TitleBar, 8)
 
--- Fix bottom corners of title
 local TitleFix = Instance.new("Frame")
 TitleFix.Size = UDim2.new(1, 0, 0, 10)
 TitleFix.Position = UDim2.new(0, 0, 1, -10)
@@ -141,9 +143,6 @@ end)
 CloseBtn.MouseLeave:Connect(function()
     tween(CloseBtn, {BackgroundColor3 = THEME.bg, TextColor3 = THEME.textDim})
 end)
-CloseBtn.MouseButton1Click:Connect(function()
-    ScreenGui:Destroy()
-end)
 
 -- Content
 local Content = Instance.new("Frame")
@@ -155,7 +154,7 @@ Content.Parent = Main
 local Status = Instance.new("TextLabel")
 Status.Size = UDim2.new(1, 0, 0, 18)
 Status.BackgroundTransparency = 1
-Status.Text = "ready"
+Status.Text = "ready  ·  RShift toggle"
 Status.Font = Enum.Font.Gotham
 Status.TextSize = 11
 Status.TextColor3 = THEME.textDim
@@ -184,11 +183,33 @@ HopBtn.MouseLeave:Connect(function()
 end)
 
 local hopping = false
+local panelOpen = true
 
 local function setStatus(text, color)
     Status.Text = text
     if color then Status.TextColor3 = color end
 end
+
+local function togglePanel()
+    panelOpen = not panelOpen
+    if panelOpen then
+        Main.Visible = true
+        tween(Main, {BackgroundTransparency = 0}, 0.15)
+    else
+        tween(Main, {BackgroundTransparency = 1}, 0.12)
+        task.delay(0.12, function()
+            if not panelOpen then
+                Main.Visible = false
+            end
+        end)
+    end
+end
+
+CloseBtn.MouseButton1Click:Connect(function()
+    if panelOpen then
+        togglePanel()
+    end
+end)
 
 local function getServers()
     local servers = {}
@@ -230,7 +251,6 @@ local function getServers()
             break
         end
         
-        -- Safety: don't fetch endless pages
         if #servers > 50 then break end
     end
     
@@ -253,7 +273,6 @@ local function serverHop()
             return
         end
         
-        -- Prefer lower population
         table.sort(servers, function(a, b)
             return a.playing < b.playing
         end)
@@ -261,7 +280,7 @@ local function serverHop()
         local target = servers[math.random(1, math.min(5, #servers))]
         setStatus("hopping → " .. target.playing .. "p", THEME.accent)
         
-        local ok, teleportErr = pcall(function()
+        local ok = pcall(function()
             TeleportService:TeleportToPlaceInstance(PlaceId, target.id, LocalPlayer)
         end)
         
@@ -270,16 +289,19 @@ local function serverHop()
             HopBtn.Text = "hop"
             hopping = false
         end
-        -- If success, player leaves so no need to reset
     end)
 end
 
 HopBtn.MouseButton1Click:Connect(serverHop)
 
--- Optional: keybind (R by default)
+-- Keybinds
 UserInputService.InputBegan:Connect(function(input, gpe)
     if gpe then return end
-    if input.KeyCode == Enum.KeyCode.R then
-        serverHop()
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        togglePanel()
+    elseif input.KeyCode == Enum.KeyCode.R then
+        if panelOpen then
+            serverHop()
+        end
     end
 end)
