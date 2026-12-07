@@ -1,4 +1,4 @@
-# galaxybss
+# galaxyhop
 
 Minimal dark server hop UI for Roblox.
 
@@ -17,7 +17,7 @@ Minimal dark server hop UI for Roblox.
 ### Loadstring (recommended)
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/muksicode/galaxybss/main/main.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/muksicode/galaxyhop/main/main.lua"))()
 ```
 
 Paste into your executor and run.
