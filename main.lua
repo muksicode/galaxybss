@@ -1,19 +1,19 @@
 --[[
     ServerHop - Minimal Dark UI
-    Place as LocalScript under StarterPlayerScripts or execute via executor
+    main.lua
     RightShift = toggle panel
-    R = hop
+    R = hop (same server / rejoin current JobId)
 ]]
 
 local Players = game:GetService("Players")
 local TeleportService = game:GetService("TeleportService")
-local HttpService = game:GetService("HttpService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer
 local PlaceId = game.PlaceId
+local JobId = game.JobId
 
 -- Config
 local THEME = {
@@ -154,7 +154,7 @@ Content.Parent = Main
 local Status = Instance.new("TextLabel")
 Status.Size = UDim2.new(1, 0, 0, 18)
 Status.BackgroundTransparency = 1
-Status.Text = "ready  ·  RShift toggle"
+Status.Text = "ready  ·  same server"
 Status.Font = Enum.Font.Gotham
 Status.TextSize = 11
 Status.TextColor3 = THEME.textDim
@@ -211,84 +211,30 @@ CloseBtn.MouseButton1Click:Connect(function()
     end
 end)
 
-local function getServers()
-    local servers = {}
-    local cursor = ""
-    local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100"):format(PlaceId)
-    
-    while true do
-        local fullUrl = url
-        if cursor ~= "" then
-            fullUrl = url .. "&cursor=" .. cursor
-        end
-        
-        local success, result = pcall(function()
-            return game:HttpGet(fullUrl)
-        end)
-        
-        if not success then
-            return nil, "request failed"
-        end
-        
-        local data
-        success, data = pcall(function()
-            return HttpService:JSONDecode(result)
-        end)
-        
-        if not success or not data or not data.data then
-            return nil, "parse failed"
-        end
-        
-        for _, server in ipairs(data.data) do
-            if server.playing < server.maxPlayers and server.id ~= game.JobId then
-                table.insert(servers, server)
-            end
-        end
-        
-        if data.nextPageCursor then
-            cursor = data.nextPageCursor
-        else
-            break
-        end
-        
-        if #servers > 50 then break end
-    end
-    
-    return servers
-end
-
 local function serverHop()
     if hopping then return end
     hopping = true
-    setStatus("searching...", THEME.accent)
+    setStatus("rejoining...", THEME.accent)
     HopBtn.Text = "..."
     
     task.spawn(function()
-        local servers, err = getServers()
-        
-        if not servers or #servers == 0 then
-            setStatus(err or "no servers", THEME.danger)
-            HopBtn.Text = "hop"
-            hopping = false
-            return
-        end
-        
-        table.sort(servers, function(a, b)
-            return a.playing < b.playing
-        end)
-        
-        local target = servers[math.random(1, math.min(5, #servers))]
-        setStatus("hopping → " .. target.playing .. "p", THEME.accent)
-        
+        -- Same server: teleport to current JobId
         local ok = pcall(function()
-            TeleportService:TeleportToPlaceInstance(PlaceId, target.id, LocalPlayer)
+            TeleportService:TeleportToPlaceInstance(PlaceId, JobId, LocalPlayer)
         end)
         
         if not ok then
-            setStatus("failed", THEME.danger)
-            HopBtn.Text = "hop"
-            hopping = false
+            -- Fallback: plain place teleport (may land same instance)
+            local ok2 = pcall(function()
+                TeleportService:Teleport(PlaceId, LocalPlayer)
+            end)
+            if not ok2 then
+                setStatus("failed", THEME.danger)
+                HopBtn.Text = "hop"
+                hopping = false
+            end
         end
+        -- On success player leaves, no reset needed
     end)
 end
 
