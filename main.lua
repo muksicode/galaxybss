@@ -1,9 +1,10 @@
 --[[
-    ServerHop - Minimal Dark UI
+    galaxyhop - Minimal Dark UI
     main.lua
     RightShift = toggle panel
     Mode: same / random
     Random preference: low pop / high pop
+    Auto re-executes after every hop
 ]]
 
 local Players = game:GetService("Players")
@@ -16,6 +17,14 @@ local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
 local PlaceId = game.PlaceId
 local JobId = game.JobId
+
+-- Persist across teleports
+local SCRIPT_URL = "https://raw.githubusercontent.com/muksicode/galaxyhop/main/main.lua"
+pcall(function()
+    queue_on_teleport(([[
+        loadstring(game:HttpGet("%s"))()
+    ]]):format(SCRIPT_URL))
+end)
 
 -- Config
 local THEME = {
@@ -120,7 +129,7 @@ local Title = Instance.new("TextLabel")
 Title.Size = UDim2.new(1, -40, 1, 0)
 Title.Position = UDim2.new(0, 12, 0, 0)
 Title.BackgroundTransparency = 1
-Title.Text = "server hop"
+Title.Text = "galaxyhop"
 Title.Font = Enum.Font.GothamMedium
 Title.TextSize = 13
 Title.TextColor3 = THEME.text
@@ -201,7 +210,7 @@ RandomBtn.Parent = ModeRow
 makeCorner(RandomBtn, 5)
 makeStroke(RandomBtn, THEME.border, 1)
 
--- Pop preference row (visible only in random)
+-- Pop preference row
 local PopRow = Instance.new("Frame")
 PopRow.Size = UDim2.new(1, 0, 0, 28)
 PopRow.Position = UDim2.new(0, 0, 0, 56)
@@ -404,6 +413,13 @@ local function serverHop()
     HopBtn.Text = "..."
 
     task.spawn(function()
+        -- Re-queue so it survives the hop
+        pcall(function()
+            queue_on_teleport(([[
+                loadstring(game:HttpGet("%s"))()
+            ]]):format(SCRIPT_URL))
+        end)
+
         if mode == "same" then
             setStatus("rejoining...", THEME.accent)
             local ok = pcall(function()
@@ -439,7 +455,6 @@ local function serverHop()
                 end)
             end
 
-            -- Pick from the preferred end (top few)
             local pool = math.min(8, #servers)
             local target = servers[math.random(1, pool)]
             setStatus("hopping → " .. target.playing .. "p", THEME.accent)

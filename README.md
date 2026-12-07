@@ -9,6 +9,7 @@
 - Toggle open/close with **RightShift**
 - Mode switch: **same** server or **random** server
 - Random preference: **low pop** or **high pop**
+- Auto re-executes after every hop
 - One-click hop button
 - Clean close button
 
@@ -47,6 +48,7 @@ Paste into your executor and run.
 - Random mode needs an executor with `HttpGet`
 - Same mode uses `TeleportToPlaceInstance` with current `JobId`
 - Low / high pop only shows when random mode is selected
+- Script queues itself with `queue_on_teleport` so it comes back after every hop
 - Picks from the preferred end of the sorted server list
 
 ## File
