@@ -1,6 +1,6 @@
 # galaxyhop
 
-Minimal dark server hop UI for Roblox.
+**galaxyhop** — minimal dark server hop UI for Roblox.
 
 ## Features
 
