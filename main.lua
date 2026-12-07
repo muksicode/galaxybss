@@ -2,7 +2,8 @@
     ServerHop - Minimal Dark UI
     main.lua
     RightShift = toggle panel
-    Mode: same server / random server
+    Mode: same / random
+    Random preference: low pop / high pop
 ]]
 
 local Players = game:GetService("Players")
@@ -67,11 +68,11 @@ ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = CoreGui
 
--- Main frame (taller for mode row)
+-- Main frame
 local Main = Instance.new("Frame")
 Main.Name = "Main"
-Main.Size = UDim2.new(0, 220, 0, 148)
-Main.Position = UDim2.new(0.5, -110, 0.5, -74)
+Main.Size = UDim2.new(0, 220, 0, 186)
+Main.Position = UDim2.new(0.5, -110, 0.5, -93)
 Main.BackgroundColor3 = THEME.bg
 Main.BorderSizePixel = 0
 Main.Visible = true
@@ -162,7 +163,7 @@ Status.TextColor3 = THEME.textDim
 Status.TextXAlignment = Enum.TextXAlignment.Left
 Status.Parent = Content
 
--- Mode toggle row
+-- Mode row
 local ModeRow = Instance.new("Frame")
 ModeRow.Size = UDim2.new(1, 0, 0, 28)
 ModeRow.Position = UDim2.new(0, 0, 0, 22)
@@ -170,6 +171,7 @@ ModeRow.BackgroundTransparency = 1
 ModeRow.Parent = Content
 
 local mode = "same" -- "same" | "random"
+local popPref = "low" -- "low" | "high"
 
 local SameBtn = Instance.new("TextButton")
 SameBtn.Size = UDim2.new(0.5, -4, 1, 0)
@@ -199,31 +201,41 @@ RandomBtn.Parent = ModeRow
 makeCorner(RandomBtn, 5)
 makeStroke(RandomBtn, THEME.border, 1)
 
-local function updateModeUI()
-    if mode == "same" then
-        SameBtn.BackgroundColor3 = THEME.hover
-        SameBtn.TextColor3 = THEME.text
-        RandomBtn.BackgroundColor3 = THEME.panel
-        RandomBtn.TextColor3 = THEME.textDim
-    else
-        RandomBtn.BackgroundColor3 = THEME.hover
-        RandomBtn.TextColor3 = THEME.text
-        SameBtn.BackgroundColor3 = THEME.panel
-        SameBtn.TextColor3 = THEME.textDim
-    end
-end
+-- Pop preference row (visible only in random)
+local PopRow = Instance.new("Frame")
+PopRow.Size = UDim2.new(1, 0, 0, 28)
+PopRow.Position = UDim2.new(0, 0, 0, 56)
+PopRow.BackgroundTransparency = 1
+PopRow.Visible = false
+PopRow.Parent = Content
 
-SameBtn.MouseButton1Click:Connect(function()
-    mode = "same"
-    updateModeUI()
-    setStatus("mode: same server")
-end)
+local LowBtn = Instance.new("TextButton")
+LowBtn.Size = UDim2.new(0.5, -4, 1, 0)
+LowBtn.Position = UDim2.new(0, 0, 0, 0)
+LowBtn.BackgroundColor3 = THEME.hover
+LowBtn.BorderSizePixel = 0
+LowBtn.Text = "low pop"
+LowBtn.Font = Enum.Font.GothamMedium
+LowBtn.TextSize = 12
+LowBtn.TextColor3 = THEME.text
+LowBtn.AutoButtonColor = false
+LowBtn.Parent = PopRow
+makeCorner(LowBtn, 5)
+makeStroke(LowBtn, THEME.border, 1)
 
-RandomBtn.MouseButton1Click:Connect(function()
-    mode = "random"
-    updateModeUI()
-    setStatus("mode: random server")
-end)
+local HighBtn = Instance.new("TextButton")
+HighBtn.Size = UDim2.new(0.5, -4, 1, 0)
+HighBtn.Position = UDim2.new(0.5, 4, 0, 0)
+HighBtn.BackgroundColor3 = THEME.panel
+HighBtn.BorderSizePixel = 0
+HighBtn.Text = "high pop"
+HighBtn.Font = Enum.Font.GothamMedium
+HighBtn.TextSize = 12
+HighBtn.TextColor3 = THEME.textDim
+HighBtn.AutoButtonColor = false
+HighBtn.Parent = PopRow
+makeCorner(HighBtn, 5)
+makeStroke(HighBtn, THEME.border, 1)
 
 local HopBtn = Instance.new("TextButton")
 HopBtn.Size = UDim2.new(1, 0, 0, 34)
@@ -253,6 +265,71 @@ local function setStatus(text, color)
     Status.Text = text
     if color then Status.TextColor3 = color else Status.TextColor3 = THEME.textDim end
 end
+
+local function layoutForMode()
+    if mode == "random" then
+        PopRow.Visible = true
+        HopBtn.Position = UDim2.new(0, 0, 0, 92)
+        Main.Size = UDim2.new(0, 220, 0, 186)
+    else
+        PopRow.Visible = false
+        HopBtn.Position = UDim2.new(0, 0, 0, 58)
+        Main.Size = UDim2.new(0, 220, 0, 148)
+    end
+end
+
+local function updateModeUI()
+    if mode == "same" then
+        SameBtn.BackgroundColor3 = THEME.hover
+        SameBtn.TextColor3 = THEME.text
+        RandomBtn.BackgroundColor3 = THEME.panel
+        RandomBtn.TextColor3 = THEME.textDim
+    else
+        RandomBtn.BackgroundColor3 = THEME.hover
+        RandomBtn.TextColor3 = THEME.text
+        SameBtn.BackgroundColor3 = THEME.panel
+        SameBtn.TextColor3 = THEME.textDim
+    end
+    layoutForMode()
+end
+
+local function updatePopUI()
+    if popPref == "low" then
+        LowBtn.BackgroundColor3 = THEME.hover
+        LowBtn.TextColor3 = THEME.text
+        HighBtn.BackgroundColor3 = THEME.panel
+        HighBtn.TextColor3 = THEME.textDim
+    else
+        HighBtn.BackgroundColor3 = THEME.hover
+        HighBtn.TextColor3 = THEME.text
+        LowBtn.BackgroundColor3 = THEME.panel
+        LowBtn.TextColor3 = THEME.textDim
+    end
+end
+
+SameBtn.MouseButton1Click:Connect(function()
+    mode = "same"
+    updateModeUI()
+    setStatus("mode: same server")
+end)
+
+RandomBtn.MouseButton1Click:Connect(function()
+    mode = "random"
+    updateModeUI()
+    setStatus("mode: random · " .. popPref .. " pop")
+end)
+
+LowBtn.MouseButton1Click:Connect(function()
+    popPref = "low"
+    updatePopUI()
+    setStatus("prefer: low population")
+end)
+
+HighBtn.MouseButton1Click:Connect(function()
+    popPref = "high"
+    updatePopUI()
+    setStatus("prefer: high population")
+end)
 
 local function togglePanel()
     panelOpen = not panelOpen
@@ -315,7 +392,7 @@ local function getServers()
             break
         end
 
-        if #servers > 50 then break end
+        if #servers > 60 then break end
     end
 
     return servers
@@ -351,11 +428,22 @@ local function serverHop()
                 hopping = false
                 return
             end
-            table.sort(servers, function(a, b)
-                return a.playing < b.playing
-            end)
-            local target = servers[math.random(1, math.min(8, #servers))]
+
+            if popPref == "low" then
+                table.sort(servers, function(a, b)
+                    return a.playing < b.playing
+                end)
+            else
+                table.sort(servers, function(a, b)
+                    return a.playing > b.playing
+                end)
+            end
+
+            -- Pick from the preferred end (top few)
+            local pool = math.min(8, #servers)
+            local target = servers[math.random(1, pool)]
             setStatus("hopping → " .. target.playing .. "p", THEME.accent)
+
             local ok = pcall(function()
                 TeleportService:TeleportToPlaceInstance(PlaceId, target.id, LocalPlayer)
             end)
@@ -370,10 +458,14 @@ end
 
 HopBtn.MouseButton1Click:Connect(serverHop)
 
--- Keybinds (RightShift only)
+-- Keybinds
 UserInputService.InputBegan:Connect(function(input, gpe)
     if gpe then return end
     if input.KeyCode == Enum.KeyCode.RightShift then
         togglePanel()
     end
 end)
+
+-- Init
+updateModeUI()
+updatePopUI()
